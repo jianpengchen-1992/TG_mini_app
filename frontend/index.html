@@ -4,15 +4,54 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>我的 Mini App</title>
+    <!-- ① 引入 Telegram Web App SDK（必须 https） -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
       body { font-family: system-ui, -apple-system, Arial; margin: 16px; }
       .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
+      .muted { color:#666; }
+      @media (prefers-color-scheme: dark) {
+        body { background:#0f0f0f; color:#eee; }
+        .card { border-color:#333; background:#151515; }
+        .muted { color:#aaa; }
+      }
     </style>
   </head>
   <body>
-    <h1>✅ 最小网页就绪</h1>
-    <div class="card">
-      这是一个纯静态页面。下一步我们会让 Telegram 里的机器人打开它。
-    </div>
+    <h1>✅ Mini App + Telegram SDK</h1>
+    <div class="card" id="hello">正在检测是否在 Telegram 内打开…</div>
+    <p class="muted" id="note">提示：如果你直接用浏览器打开，看不到用户信息和主按钮。请从机器人里打开。</p>
+
+    <script>
+      // ② 拿到 Telegram WebApp 对象
+      const tg = window.Telegram?.WebApp;
+
+      if (!tg) {
+        // 不在 Telegram WebView 里（比如你用浏览器直接打开）
+        document.getElementById('hello').innerText =
+          '你现在是用普通浏览器打开的。请从 Telegram 机器人按钮进入以体验完整功能。';
+      } else {
+        // 在 Telegram 中：初始化界面
+        tg.expand(); // 拉伸填满
+        const user = tg.initDataUnsafe?.user;
+        document.getElementById('hello').innerText =
+          user ? `你好，${user.first_name}！这是最小可用的 Mini App。`
+               : '你好！这是最小可用的 Mini App。';
+
+        // ③ 显示主按钮（Main Button）
+        tg.MainButton.setText('发送示例数据给机器人');
+        tg.MainButton.show();
+
+        // ④ 主按钮点击事件：把一段 JSON 回传给机器人
+        tg.MainButton.onClick(() => {
+          const payload = { action: 'ping', at: Date.now() };
+          tg.sendData(JSON.stringify(payload));
+        });
+
+        // ⑤ 可选：根据主题自动适配（深/浅色、主题参数）
+        document.body.style.background = tg.themeParams?.bg_color || '';
+        document.getElementById('note').style.color = tg.themeParams?.hint_color || '';
+      }
+    </script>
   </body>
 </html>
